@@ -4,6 +4,7 @@ import {
 	loadPlugin,
 	markChanged,
 	prepareCopy,
+	recordArrayTruncation,
 	handleCrossReference,
 	ProxyArrayState
 } from "../internal"
@@ -248,6 +249,8 @@ export function enableArrayMethods() {
 		// Handle index reassignment for shifting methods
 		if (SHIFTING_METHODS.has(method as MutatingArrayMethod)) {
 			markAllIndicesReassigned(state)
+		} else if (method === "pop") {
+			recordArrayTruncation(state)
 		}
 
 		if (isInsert) {

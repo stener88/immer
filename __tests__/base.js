@@ -359,6 +359,16 @@ function runBaseTest(
 				expect(nextState.anArray.length).toBe(baseLength + 1)
 			})
 
+			it("patches a popped index when length is restored", () => {
+				const base = [1, 2]
+				const [next, patches, inverse] = produceWithPatches(base, draft => {
+					draft.pop()
+					draft.length = 2
+				})
+				expect(applyPatches(base, patches)).toEqual(next)
+				expect(applyPatches(next, inverse)).toEqual(base)
+			})
+
 			describe("mutating array methods", () => {
 				describe("no-op calls preserve structural sharing", () => {
 					it("push() with no arguments returns the base", () => {

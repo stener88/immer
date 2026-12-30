@@ -813,6 +813,65 @@ runPatchTests(
 )
 
 runPatchTests(
+	"#1355 - truncate then write past the original length",
+	[1],
+	d => {
+		d.length = 0
+		d[1] = 2
+	},
+	[
+		{op: "replace", path: [0], value: undefined},
+		{op: "add", path: [1], value: 2}
+	],
+	[
+		{op: "replace", path: [0], value: 1},
+		{op: "remove", path: [1]}
+	],
+	[undefined, 2]
+)
+
+runPatchTests(
+	"#1355 - truncate then restore the original length",
+	[1, 2],
+	d => {
+		d.length = 0
+		d.length = 2
+	},
+	[
+		{op: "replace", path: [0], value: undefined},
+		{op: "replace", path: [1], value: undefined}
+	],
+	[
+		{op: "replace", path: [0], value: 1},
+		{op: "replace", path: [1], value: 2}
+	],
+	[undefined, undefined]
+)
+
+runPatchTests(
+	"#1355 - partial regrowth keeps nested patches in the retained prefix",
+	{items: [{n: 0}, 1, 2, 3]},
+	d => {
+		d.items[0].n++
+		d.items.length = 1
+		d.items[2] = 4
+	},
+	[
+		{op: "replace", path: ["items", 0, "n"], value: 1},
+		{op: "replace", path: ["items", 1], value: undefined},
+		{op: "replace", path: ["items", 2], value: 4},
+		{op: "remove", path: ["items", 3]}
+	],
+	[
+		{op: "replace", path: ["items", 0, "n"], value: 0},
+		{op: "replace", path: ["items", 1], value: 1},
+		{op: "replace", path: ["items", 2], value: 2},
+		{op: "add", path: ["items", 3], value: 3}
+	],
+	{items: [{n: 1}, undefined, 4]}
+)
+
+runPatchTests(
 	"arrays - pop twice",
 	{x: [1, 2, 3]},
 	d => {
