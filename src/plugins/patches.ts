@@ -220,20 +220,21 @@ export function enablePatches() {
 			})
 		}
 
-		// Process replaced indices.
-		if (state.allIndicesReassigned_ === true) {
-			for (let i = 0; i < baseLength; i++) pushReplace(i)
-		} else if (assigned_) {
-			// Visit only the assigned indices, in ascending order, instead of
-			// scanning the whole array
+		// A regrown suffix can contain holes with no entry in assigned_.
+		// Before it, only explicitly assigned indices need replacement patches.
+		const scanFrom = state.allIndicesReassigned_
+			? 0
+			: (state.minLength_ ?? baseLength)
+		if (scanFrom > 0 && assigned_) {
 			const indices: number[] = []
 			assigned_.forEach((isAssigned, key) => {
 				const i = +key
-				if (isAssigned && i < baseLength && "" + i === key) indices.push(i)
+				if (isAssigned && i < scanFrom && "" + i === key) indices.push(i)
 			})
 			if (indices.length > 1) indices.sort((x, y) => x - y)
 			for (let j = 0; j < indices.length; j++) pushReplace(indices[j])
 		}
+		for (let i = scanFrom; i < baseLength; i++) pushReplace(i)
 
 		// Process added indices.
 		for (let i = base_.length; i < copy_.length; i++) {

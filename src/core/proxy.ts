@@ -50,6 +50,7 @@ export interface ProxyArrayState extends ProxyBaseState {
 	draft_: Drafted<AnyArray, ProxyArrayState>
 	operationMethod?: string
 	allIndicesReassigned_?: boolean
+	minLength_?: number
 	baseRefs_?: Set<any>
 }
 
@@ -324,7 +325,19 @@ arrayTraps.set = function (state, prop, value) {
 		isNaN(parseInt(prop as any))
 	)
 		die(14)
-	return objectTraps.set!.call(this, state[0], prop, value, state[0])
+	const array = state[0]
+	const result = objectTraps.set!.call(this, array, prop, value, array)
+	if (prop === "length" && array.copy_) recordArrayTruncation(array)
+	return result
+}
+
+// Shortening the copy deletes indices without going through the proxy traps.
+// Remember the lowest length so patches can account for any later regrowth.
+export function recordArrayTruncation(state: ProxyArrayState) {
+	const length = state.copy_!.length
+	if (length < (state.minLength_ ?? state.base_.length)) {
+		state.minLength_ = length
+	}
 }
 
 function cachedChild(state: ProxyState, prop: PropertyKey) {
